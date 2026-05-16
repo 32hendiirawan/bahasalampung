@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kamus Bahasa Lampung</title>
+    <link rel="shortcut icon" type="png" href="icon.png">    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            width: 600px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: silver;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            min-height: 80%;
+        }
+        h2 { text-align: center; color: darkgreen; margin-top: 0; margin-bottom: 20px; }
+        
+        .mode-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .mode-select label {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            background: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            transition: all 0.2s;
+        }
+        .mode-select input[type="radio"] { display: none; }
+        .mode-select input[type="radio"]:checked + label {
+            background: #2ecc71;
+            color: white;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus { border-color: #2ecc71; }
+        
+        #hasilBox {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: lightgreen;
+            border: 2px solid green;
+            display: none;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .error { color: #e74c3c; font-style: italic; }
+        .footer { text-align: center; font-size: 14px; color: #888; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Kamus Bahasa Lampung</h2>
+    <p style="text-align: center; font-style: italic;">Daftar Kosakata dalam pengembangan</p>
+    <!-- Pilihan Arah Penerjemahan -->
+    <div class="mode-select">
+        <input type="radio" id="modeIL" name="mode" value="indo-lampung" onchange="cariOtomatis()">
+        <label for="modeIL">Indonesia ➜ Lampung</label>
+
+        <input type="radio" id="modeLI" name="mode" value="lampung-indo" checked onchange="cariOtomatis()">
+        <label for="modeLI">Lampung ➜ Indonesia</label>
+    </div>
+
+    <!-- Input Pencarian Langsung -->
+    <input type="text" id="inputKata" placeholder="Ketik di sini untuk mencari..." oninput="cariOtomatis()">
+
+    <!-- Kotak Hasil 2 Baris -->
+    <div id="hasilBox"></div>
+    <div class="footer">
+        @ 2026 Kamus Bahasa Lampung. Developed by O'Cre.
+    </div>
+</div>
+
+<script>
+    let semuaDataKamus = [];
+
+    // Memuat data CSV bertanda titik koma (;)
+    function muatKamus() {
+        fetch('kamus.csv')
+            .then(response => response.text())
+            .then(data => {
+                let baris = data.split('\n');
+                semuaDataKamus = []; 
+                for (let i = 0; i < baris.length; i++) {
+                    if (baris[i].trim() === "") continue;
+                    let kolom = baris[i].split(';');
+                    semuaDataKamus.push(kolom.map(item => item.trim()));
+                }
+                console.log("Kamus Lampung siap digunakan!");
+            })
+            .catch(error => {
+                console.error("Gagal memuat file CSV:", error);
+            });
+    }
+
+    function cariOtomatis() {
+        let input = document.getElementById('inputKata').value.trim().toLowerCase();
+        let mode = document.querySelector('input[name="mode"]:checked').value;
+        let hasilBox = document.getElementById('hasilBox');
+        
+        if (input === "") {
+            hasilBox.style.display = "none";
+            return;
+        }
+
+        let apiResult = [];
+        let nyowResult = [];
+        let indoResult = []; // Menampung hasil bahasa Indonesia jika mode Lampung->Indo
+
+        semuaDataKamus.forEach(baris => {
+            let indo = baris[0] ? baris[0].trim() : "";
+            let dialek = baris[1] ? baris[1].toLowerCase().trim() : "";
+            
+            // Ambil semua daftar kata Lampung (kolom ke-3 dan seterusnya)
+            let kataLampungList = baris.slice(2).filter(item => item !== "").map(item => item.trim());
+            let kataLampungListLower = kataLampungList.map(k => k.toLowerCase());
+
+            if (mode === "lampung-indo") {
+                // --- KATA LAMPUNG -> INDONESIA ---
+                if (kataLampungListLower.includes(input)) {
+                    // Cukup ambil arti Indonesianya saja (kolom 0)
+                    if (indo) indoResult.push(indo);
+                }
+            } else {
+                // --- KATA INDONESIA -> LAMPUNG ---
+                if (indo.toLowerCase() === input && kataLampungList.length > 0) {
+                    let gabunganKata = kataLampungList.join(', ');
+                    
+                    if (dialek === "api") {
+                        apiResult.push(gabunganKata);
+                    } else if (dialek === "nyow") {
+                        nyowResult.push(gabunganKata);
+                    } else if (dialek === "") {
+                        // Jika kosong, masukkan ke kedua dialek
+                        apiResult.push(gabunganKata);
+                        nyowResult.push(gabunganKata);
+                    }
+                }
+            }
+        });
+
+        // Tampilkan hasil ke layar berdasarkan mode yang dipilih
+        hasilBox.style.display = "block";
+
+        if (mode === "lampung-indo") {
+            // Format Tampilan Lampung ke Indonesia (Hanya menampilkan arti bahasa Indonesia)
+            indoResult = [...new Set(indoResult)].filter(Boolean);
+            
+            if (indoResult.length > 0) {
+                hasilBox.innerHTML = `<div>${indoResult.join(', ')}</div>`;
+            } else {
+                hasilBox.innerHTML = `<span class="error">Kata tidak ditemukan.</span>`;
+            }
+        } else {
+            // Format Tampilan Indonesia ke Lampung (Dua baris: Api & Nyow)
+            apiResult = [...new Set(apiResult)].filter(Boolean);
+            nyowResult = [...new Set(nyowResult)].filter(Boolean);
+
+            if (apiResult.length > 0 || nyowResult.length > 0) {
+                hasilBox.innerHTML = `
+                    <div><strong>A :</strong> ${apiResult.join(', ') || '-'}</div>
+                    <div><strong>O :</strong> ${nyowResult.join(', ') || '-'}</div>
+                `;
+            } else {
+                hasilBox.innerHTML = `<span class="error">Kata tidak ditemukan.</span>`;
+            }
+        }
+    }
+    window.onload = muatKamus;
+</script>
+
+</body>
+</html>
