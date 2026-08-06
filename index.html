@@ -5,13 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kamus Bahasa Lampung</title>
     <link rel="shortcut icon" type="png" href="icon.png">
-    <script type="text/javascript">
-      if (top === self) {
-        // Jika halaman dibuka langsung (tidak di dalam iframe),
-        // alihkan paksa ke halaman utama blog Anda
-        window.location.href = "https://o-cre.blogspot.com";
-      }
-    </script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -197,7 +190,15 @@
         }
     }
     window.onload = muatKamus;
-</script>
 
+    (function() {
+        window.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); }, true);
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'F12') { e.preventDefault(); e.stopPropagation(); }
+            if (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) { e.preventDefault(); e.stopPropagation(); }
+            if (e.ctrlKey && ['U', 'S', 'A', 'C'].includes(e.key.toUpperCase())) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+    })();
+    </script>
 </body>
 </html>
